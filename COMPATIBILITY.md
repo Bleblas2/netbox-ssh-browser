@@ -20,6 +20,11 @@ The application uses stable NetBox REST API endpoints for status, regions,
 sites, and devices. It supports legacy API tokens and NetBox 4.5+ v2 Bearer
 tokens beginning with `nbt_`.
 
+**NetBox 4.7.6 (Docker 5.1.2)** was tested with a read-only database
+snapshot. All 163 devices remained reachable after cache reload in both
+city and branch sort orders. Live REST API authentication and inventory
+retrieval remain unverified for this version.
+
 NetBox object permissions and constrained permissions are enforced by NetBox
 before inventory reaches the application.
 

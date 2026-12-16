@@ -420,6 +420,7 @@ setting defaults to `auto`.
 ```toml
 [tree]
 layout = "auto"  # auto | regions | sites
+sort_by = "city"  # city | branch
 unassigned_group = "Other sites"
 ```
 
@@ -433,6 +434,17 @@ unassigned_group = "Other sites"
 These settings only affect the browser, never the NetBox inventory. Editing the
 configuration with `C` immediately rebuilds the view from local data, without
 an API request. Selections for jump-host connections survive layout changes.
+
+### Sort branches within a country
+
+1. Run `nssh` and press `C` to open the active `config.toml`.
+2. Under `[tree]`, set `sort_by = "branch"`. Add the line if it is missing.
+3. Save and close the editor, then open a country. Branches appear in
+   alphabetical order with the city beside each name. No sync is required.
+
+To restore the default city headings, set `sort_by = "city"`. A missing
+or blank setting (`sort_by = ""`) also defaults to city grouping.
+This setting has no effect on the flat `sites` view.
 
 ## Manual Inventory
 

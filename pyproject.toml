@@ -16,7 +16,7 @@ authors = [
 
 keywords = ["netbox", "ssh", "tui", "network-automation", "iterm2"]
 classifiers = [
-  "Development Status :: 4 - Beta",
+  "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
   "Intended Audience :: System Administrators",
   "Operating System :: MacOS",

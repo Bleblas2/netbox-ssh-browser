@@ -168,6 +168,8 @@ class ConfigTests(unittest.TestCase):
         cases = [
             ("", "auto", "Other sites"),
             ("[tree]\n", "auto", "Other sites"),
+            ('[tree]\nsort_by = ""\n', "auto", "Other sites"),
+            ('[tree]\nsort_by = "   "\n', "auto", "Other sites"),
             ('[tree]\nunassigned_group = "Unassigned"\n', "auto", "Unassigned"),
             ('[tree]\nlayout = "sites"\n', "sites", "Other sites"),
             ('[tree]\nlayout = "regions"\n', "regions", "Other sites"),
@@ -181,7 +183,11 @@ class ConfigTests(unittest.TestCase):
                         config = Config.from_env()
                         self.assertEqual(config.tree_layout, layout)
                         self.assertEqual(config.tree_unassigned_group, group)
-                for content in ('[tree]\nlayout = "wrong"', '[tree]\nlayout = 3',
+                        self.assertEqual(config.tree_sort_by, "city")
+                path.write_text('[tree]\nsort_by = " Branch "')
+                self.assertEqual(Config.from_env().tree_sort_by, "branch")
+                for content in ('[tree]\nsort_by = "role"', '[tree]\nsort_by = 3',
+                                '[tree]\nlayout = "wrong"', '[tree]\nlayout = 3',
                                 '[tree]\nunassigned_group = " "', 'tree = "sites"'):
                     with self.subTest(content=content):
                         path.write_text(content)

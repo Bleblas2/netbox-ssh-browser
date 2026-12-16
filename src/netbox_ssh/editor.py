@@ -43,6 +43,8 @@ device_roles = []
 # sites: list sites directly, regardless of their region assignments.
 # Missing layout settings default to auto.
 layout = "auto"
+# Country view: group by city or list all branches by name (city | branch).
+sort_by = "city"
 # Group name for locations without a region in the regions layout.
 unassigned_group = "Other sites"
 

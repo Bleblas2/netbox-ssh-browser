@@ -260,15 +260,19 @@ class NetBoxSSHApp(App[None]):
     def _country_entries(self, country: Node) -> list[Entry]:
         entries: list[Entry] = []
         country_path = self.views[-1].path
+        by_branch = self.config.tree_sort_by == "branch"
         for city in country.children:
-            # Analogicznie miasto grupuje wybieralne oddziały.
-            entries.append(Entry("heading", city.name, detail="City"))
+            if not by_branch:
+                entries.append(Entry("heading", city.name, detail="City"))
+            detail = city.name if by_branch else "Branch"
             if city.devices:
-                entries.append(Entry("node", city.name, city, "Branch", (*country_path, city.name)))
+                entries.append(Entry("node", city.name, city, detail, (*country_path, city.name)))
             entries.extend(
-                Entry("node", branch.name, branch, "Branch", (*country_path, city.name, branch.name))
+                Entry("node", branch.name, branch, detail, (*country_path, city.name, branch.name))
                 for branch in city.children
             )
+        if by_branch:
+            entries.sort(key=lambda entry: entry.label.casefold())
         if country.devices:
             roles: dict[str, list[Device]] = defaultdict(list)
             for device in country.devices:
