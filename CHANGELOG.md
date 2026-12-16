@@ -5,7 +5,13 @@ All notable changes to NetBox SSH Browser will be documented in this file.
 The project uses semantic versioning. Release notes group new features,
 enhancements, bug fixes, and upgrade notes by version.
 
-## [Unreleased]
+## v1.0.0 (Unreleased)
+
+### New Features
+
+Set `sort_by = "branch"` under `[tree]` to list branches alphabetically
+within each country, with the city beside each branch. Existing configurations
+keep the default grouping by city. Press `C` to change the setting offline.
 
 ## v0.1.6 (2026-09-27)
 

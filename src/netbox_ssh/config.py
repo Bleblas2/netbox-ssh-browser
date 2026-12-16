@@ -31,6 +31,7 @@ class Config:
     tree_layout: str = "auto"
     tree_unassigned_group: str = "Other sites"
     address_order: tuple[str, ...] = DEFAULT_ADDRESS_ORDER
+    tree_sort_by: str = "city"
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -77,6 +78,11 @@ class Config:
         layout = tree.get("layout", "auto")
         if layout not in ("auto", "regions", "sites"):
             raise ValueError("tree.layout must be auto, regions, or sites")
+        sort_by = tree.get("sort_by", "")
+        if isinstance(sort_by, str):
+            sort_by = sort_by.strip().casefold() or "city"
+        if sort_by not in ("city", "branch"):
+            raise ValueError("tree.sort_by must be city or branch")
         unassigned_group = tree.get("unassigned_group", "Other sites")
         if not isinstance(unassigned_group, str) or not unassigned_group.strip():
             raise ValueError("tree.unassigned_group must be non-empty text")
@@ -111,6 +117,7 @@ class Config:
             address_order=tuple(address_order),
             jump_host=jump_host,
             tree_layout=layout,
+            tree_sort_by=sort_by,
             tree_unassigned_group=unassigned_group.strip(),
         )
 

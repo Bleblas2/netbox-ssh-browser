@@ -86,6 +86,23 @@ class TUITests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual([entry.label for entry in app.visible_entries], ["switch-one"])
             self.assertEqual(app.views[-1].title, "Device search")
 
+    async def test_branch_sort_preserves_city_and_navigation(self):
+        first = Node("Zulu", devices=[Device("one", "Switch")])
+        second = Node("alpha", devices=[Device("two", "Switch")])
+        country = Node("Country", children=[
+            Node("City A", children=[first]), Node("City B", children=[second]),
+        ])
+        app = self.make_app(tree_cache("now", [Node("Region", children=[country])]))
+        app.config = replace(app.config, tree_sort_by="branch")
+        async with app.run_test() as pilot:
+            await pilot.press("enter")
+            self.assertEqual(
+                [(e.label, e.detail) for e in app.visible_entries],
+                [("alpha", "City B"), ("Zulu", "City A")],
+            )
+            await pilot.press("enter")
+            self.assertEqual(app.views[-1].path, ("Region", "Country", "City B", "alpha"))
+
     async def test_back_restores_last_selected_branch(self) -> None:
         first = Node("branch-a-01", devices=[Device("switch-one", "Switch")])
         second = Node("branch-b-01", devices=[Device("switch-two", "Switch")])
