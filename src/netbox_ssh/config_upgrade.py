@@ -12,9 +12,13 @@ import tomlkit
 from tomlkit.items import InlineTable
 
 from .inventory import DEFAULT_ADDRESS_ORDER
+from .terminal import DEFAULT_CONNECT_TIMEOUT
 
 
 _DEFAULTS = {
+    "ssh": {
+        "connect_timeout": (DEFAULT_CONNECT_TIMEOUT, "Seconds per SSH connection attempt. Use 0 for SSH defaults."),
+    },
     "sync": {
         "address_order": (
             list(DEFAULT_ADDRESS_ORDER),

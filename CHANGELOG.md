@@ -5,7 +5,13 @@ All notable changes to NetBox SSH Browser will be documented in this file.
 The project uses semantic versioning. Release notes group new features,
 enhancements, bug fixes, and upgrade notes by version.
 
-## v1.0.0 (Unreleased)
+## v1.1.0 (Unreleased)
+
+SSH connection attempts now default to a five-second timeout per hop.
+Set `connect_timeout` under `[ssh]` to change it, or use `0` to keep the
+SSH client's own settings. Existing sessions are unaffected.
+
+## v1.0.0
 
 ### New Features
 

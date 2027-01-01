@@ -16,6 +16,36 @@ class ConfigUpgradeTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.path = Path(self.directory.name) / "config.toml"
 
+    def test_existing_config_missing_only_ssh_timeout(self):
+        original = (
+            '[sync]\naddress_order = []\n'
+            '[ssh]\njump_host = "bastion" # keep\n'
+            '[tree]\nlayout = "regions"\nunassigned_group = "Other"\nsort_by = "branch"\n'
+        )
+        self.path.write_text(original)
+        expected = tomllib.loads(original)
+        expected["ssh"]["connect_timeout"] = 5
+        with patch.dict(os.environ, {"NETBOX_SSH_CONFIG": str(self.path)}, clear=True):
+            self.assertEqual(Config.from_env().connect_timeout, 5)
+            updated = self.path.read_text()
+            self.assertEqual(tomllib.loads(updated), expected)
+            self.assertIn('jump_host = "bastion" # keep', updated)
+            with patch("netbox_ssh.config_upgrade.os.replace") as replace:
+                Config.from_env()
+            replace.assert_not_called()
+
+    def test_connect_timeout_validation_and_preservation(self):
+        with patch.dict(os.environ, {"NETBOX_SSH_CONFIG": str(self.path)}, clear=True):
+            for value in (0, 12):
+                line = f"connect_timeout = {value} # keep"
+                self.path.write_text(f"[ssh]\n{line}\n")
+                self.assertEqual(Config.from_env().connect_timeout, value)
+                self.assertIn(line, self.path.read_text())
+            for invalid in ("-1", "true", "1.5", '"5"'):
+                self.path.write_text(f"[ssh]\nconnect_timeout = {invalid}\n")
+                with self.assertRaisesRegex(ValueError, "ssh.connect_timeout"):
+                    Config.from_env()
+
     def test_startup_adds_missing_defaults_and_preserves_comments_and_values(self):
         original = '# My settings\n[netbox]\napi_token = "test-token" # keep\n[sync]\ndevice_roles = []\n'
         self.path.write_text(original)
@@ -27,6 +57,8 @@ class ConfigUpgradeTests(unittest.TestCase):
         self.assertEqual(data["sync"]["address_order"], list(DEFAULT_ADDRESS_ORDER))
         self.assertEqual(data["tree"], {"layout": "auto", "unassigned_group": "Other sites"})
         self.assertEqual(config.address_order, DEFAULT_ADDRESS_ORDER)
+        self.assertEqual(config.connect_timeout, 5)
+        self.assertEqual(data["ssh"]["connect_timeout"], 5)
         before = self.path.read_bytes()
         with patch("netbox_ssh.config_upgrade.os.replace") as replace:
             upgrade_config_file(self.path)
@@ -73,6 +105,7 @@ class ConfigUpgradeTests(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), original)
         self.assertEqual(config.tree_layout, "sites")
         self.assertEqual(config.address_order, DEFAULT_ADDRESS_ORDER)
+        self.assertEqual(config.connect_timeout, 5)
 
     def test_failed_atomic_replace_keeps_original_and_removes_temporary_file(self):
         self.path.write_text('# private\n[netbox]\napi_token = "test-secret"\n')

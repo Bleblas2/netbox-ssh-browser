@@ -9,6 +9,7 @@ from typing import Any
 from platformdirs import user_cache_path, user_data_path
 
 from .inventory import DEFAULT_ADDRESS_ORDER
+from .terminal import DEFAULT_CONNECT_TIMEOUT
 from .config_upgrade import upgrade_config_file
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class Config:
     tree_unassigned_group: str = "Other sites"
     address_order: tuple[str, ...] = DEFAULT_ADDRESS_ORDER
     tree_sort_by: str = "city"
+    connect_timeout: int = DEFAULT_CONNECT_TIMEOUT
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -87,7 +89,11 @@ class Config:
         if not isinstance(unassigned_group, str) or not unassigned_group.strip():
             raise ValueError("tree.unassigned_group must be non-empty text")
         jump_host = _clean_ssh_value(ssh.get("jump_host"), "ssh.jump_host")
+        connect_timeout = ssh.get("connect_timeout", DEFAULT_CONNECT_TIMEOUT)
+        if type(connect_timeout) is not int or connect_timeout < 0:
+            raise ValueError("ssh.connect_timeout must be a non-negative integer in seconds")
         config = cls(
+            connect_timeout=connect_timeout,
             # Zmienne powłoki celowo nadpisują ustawienia zapisane w TOML.
             netbox_url=_clean_url(os.environ.get("NETBOX_URL") or netbox.get("url")),
             # Token może być zapisany w prywatnym config.toml. Zmienna środowiskowa

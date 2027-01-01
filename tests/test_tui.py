@@ -173,7 +173,7 @@ class TUITests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(list(app.selected_devices.values()), [first, second])
                 await pilot.press("enter")
                 await pilot.pause()
-                open_tabs.assert_called_once_with([first, second], None)
+                open_tabs.assert_called_once_with([first, second], None, 5)
                 self.assertEqual(app.selected_devices, {})
 
     async def test_toggles_and_persists_jump_host_for_device(self) -> None:

@@ -282,7 +282,7 @@ device_roles = [
 ### Automatic configuration updates
 
 On startup and when reloading configuration with `C`, `nssh` adds missing
-`sync.address_order`, `tree.layout`, and `tree.unassigned_group` settings to the
+`ssh.connect_timeout`, `sync.address_order`, `tree.layout`, and `tree.unassigned_group` settings to the
 active configuration file selected by the precedence rules above. Existing
 values (including empty lists), comments, and custom settings are preserved.
 
@@ -316,6 +316,30 @@ or duplicate source names are rejected.
 Press `S` after changing this setting: synchronization stores the selected
 address in the offline cache. Manual device targets are unchanged.
 
+### SSH connection timeout
+
+Press `C` and edit the existing `[ssh]` section. Save and close the editor
+to apply the setting to new connections.
+
+```toml
+[ssh]
+connect_timeout = 5
+```
+
+| Seconds | When to use |
+|---|---|
+| `0` | Leave timeout settings to each SSH client |
+| `3` | Fail quickly on a fast local network |
+| `5` | Default for new and existing configurations |
+| `10` | Slower WAN links |
+| `30` | High-latency connections |
+
+Use a non-negative integer. Positive values override OpenSSH's `ConnectTimeout`
+for connection setup, including the initial handshake and key exchange.
+The limit applies separately to each hop through a jump host, including
+manual devices and iTerm2 tabs. DNS lookups, retries and authentication
+prompts can add time. Established sessions have no time limit from this setting.
+
 ### SSH jump host
 
 Press `C` and set the jump host in `config.toml`:
@@ -340,7 +364,7 @@ survive restarts and inventory syncs.
 The connection runs a second SSH client on the jump host:
 
 ```bash
-ssh -tt jump-host "ssh target"
+ssh -o ConnectTimeout=5 -tt jump-host "ssh -o ConnectTimeout=5 target"
 ```
 
 The jump host needs an SSH client and network access to the target. Target DNS

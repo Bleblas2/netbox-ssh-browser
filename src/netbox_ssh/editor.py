@@ -49,6 +49,8 @@ sort_by = "city"
 unassigned_group = "Other sites"
 
 [ssh]
+# Seconds per SSH connection attempt. Use 0 for SSH defaults.
+connect_timeout = 5
 # Hostname, IP, user@host, or an alias from ~/.ssh/config.
 jump_host = ""
 """

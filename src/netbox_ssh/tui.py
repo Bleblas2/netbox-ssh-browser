@@ -473,7 +473,7 @@ class NetBoxSSHApp(App[None]):
             )
             return
         try:
-            open_iterm_tabs(devices, self.config.jump_host)
+            open_iterm_tabs(devices, self.config.jump_host, self.config.connect_timeout)
         except (OSError, RuntimeError, ValueError) as error:
             self._set_status(f"Could not start SSH: {error}", "error")
             return
@@ -754,7 +754,7 @@ class NetBoxSSHApp(App[None]):
             # Na czas SSH oddajemy terminal klientowi systemowemu, a po jego
             # zakończeniu Textual odtwarza poprzedni ekran.
             with self.suspend():
-                results = run_system_ssh([device], self.config.jump_host)
+                results = run_system_ssh([device], self.config.jump_host, self.config.connect_timeout)
         except (OSError, ValueError) as error:
             self._set_status(f"Could not start ssh: {error}", "error")
         else:
