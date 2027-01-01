@@ -9,6 +9,8 @@ from collections.abc import Sequence
 from .model import Device
 
 
+DEFAULT_CONNECT_TIMEOUT = 5
+
 ITERM_TABS_SCRIPT = r'''
 on run argv
     if (count of argv) is 0 then return
@@ -46,21 +48,27 @@ def _validate_ssh_target(value: object, setting: str) -> str:
     return value
 
 
-def ssh_arguments(device: Device, jump_host: str | None = None) -> list[str]:
+def ssh_arguments(
+    device: Device, jump_host: str | None = None,
+    connect_timeout: int = DEFAULT_CONNECT_TIMEOUT,
+) -> list[str]:
     target = _validate_ssh_target(device.ssh_target, "SSH target")
+    client = ["ssh"]
+    if connect_timeout:
+        client.extend(["-o", f"ConnectTimeout={connect_timeout}"])
     if device.use_jump_host:
         if not jump_host:
             raise ValueError("No SSH jump host is configured.")
         jump_host = _validate_ssh_target(jump_host, "SSH jump host")
-        # The second client runs on the jump host. This works on bastions that
-        # prohibit TCP forwarding and lets the target prompt for a password.
-        remote_command = f"ssh {shlex.quote(target)}"
-        return ["ssh", "-tt", jump_host, remote_command]
-    return ["ssh", target]
+        # Drugi klient na bastionie ma własny limit i nie wymaga przekierowania TCP.
+        remote_command = shlex.join([*client, target])
+        return [*client, "-tt", jump_host, remote_command]
+    return [*client, target]
 
 
 def run_system_ssh(
-    devices: Sequence[Device], jump_host: str | None = None
+    devices: Sequence[Device], jump_host: str | None = None,
+    connect_timeout: int = DEFAULT_CONNECT_TIMEOUT,
 ) -> list[tuple[Device, int]]:
     """Uruchamia systemowy OpenSSH, przenośnie także na Linuxie i WSL."""
     environment = os.environ.copy()
@@ -69,13 +77,16 @@ def run_system_ssh(
     results = []
     for device in devices:
         result = subprocess.run(
-            ssh_arguments(device, jump_host), check=False, env=environment
+            ssh_arguments(device, jump_host, connect_timeout), check=False, env=environment
         )
         results.append((device, result.returncode))
     return results
 
 
-def open_iterm_tabs(devices: Sequence[Device], jump_host: str | None = None) -> None:
+def open_iterm_tabs(
+    devices: Sequence[Device], jump_host: str | None = None,
+    connect_timeout: int = DEFAULT_CONNECT_TIMEOUT,
+) -> None:
     """Otwiera osobną kartę iTerm2 dla każdego urządzenia.
 
     Polecenie SSH jest cytowane jako pojedynczy argument powłoki, a sam
@@ -87,7 +98,7 @@ def open_iterm_tabs(devices: Sequence[Device], jump_host: str | None = None) -> 
     if not is_iterm2():
         raise RuntimeError("Opening multiple sessions requires iTerm2 on macOS.")
 
-    commands = [shlex.join(ssh_arguments(device, jump_host)) for device in devices]
+    commands = [shlex.join(ssh_arguments(device, jump_host, connect_timeout)) for device in devices]
     environment = os.environ.copy()
     environment.pop("NETBOX_API_TOKEN", None)
     environment.pop("NETBOX_URL", None)

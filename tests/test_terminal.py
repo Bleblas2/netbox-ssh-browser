@@ -27,7 +27,9 @@ class ITermTabsTests(unittest.TestCase):
             open_iterm_tabs(devices)
 
         arguments = run.call_args.args[0]
-        self.assertEqual(arguments[-2:], ["ssh 192.0.2.1", "ssh 'odd;name'"])
+        self.assertEqual(arguments[-2:], [
+            "ssh -o ConnectTimeout=5 192.0.2.1", "ssh -o ConnectTimeout=5 'odd;name'"
+        ])
         self.assertNotIn("NETBOX_API_TOKEN", run.call_args.kwargs["env"])
         self.assertNotIn("NETBOX_URL", run.call_args.kwargs["env"])
         self.assertFalse(run.call_args.kwargs["check"])
@@ -38,9 +40,9 @@ class ITermTabsTests(unittest.TestCase):
         run.return_value.returncode = 0
         run.return_value.stderr = ""
         device = Device("switch-one", "Core", "192.0.2.1", use_jump_host=True)
-        open_iterm_tabs([device], "jump-alias")
+        open_iterm_tabs([device], "jump-alias", connect_timeout=8)
         self.assertEqual(
-            run.call_args.args[0][-1], "ssh -tt jump-alias 'ssh 192.0.2.1'"
+            run.call_args.args[0][-1], "ssh -o ConnectTimeout=8 -tt jump-alias 'ssh -o ConnectTimeout=8 192.0.2.1'"
         )
 
     @patch("netbox_ssh.terminal.is_iterm2", return_value=False)
@@ -60,7 +62,7 @@ class SystemSSHTests(unittest.TestCase):
         ):
             results = run_system_ssh([device])
 
-        self.assertEqual(run.call_args.args[0], ["ssh", "192.0.2.1"])
+        self.assertEqual(run.call_args.args[0], ["ssh", "-o", "ConnectTimeout=5", "192.0.2.1"])
         self.assertEqual(results, [(device, 0)])
         self.assertNotIn("NETBOX_API_TOKEN", run.call_args.kwargs["env"])
         self.assertNotIn("NETBOX_URL", run.call_args.kwargs["env"])
@@ -72,7 +74,7 @@ class SystemSSHTests(unittest.TestCase):
         run_system_ssh([device], "jump-alias")
         self.assertEqual(
             run.call_args.args[0],
-            ["ssh", "-tt", "jump-alias", "ssh 192.0.2.1"],
+            ["ssh", "-o", "ConnectTimeout=5", "-tt", "jump-alias", "ssh -o ConnectTimeout=5 192.0.2.1"],
         )
 
     @patch("netbox_ssh.terminal.subprocess.run")
@@ -102,7 +104,7 @@ class SystemSSHTests(unittest.TestCase):
     def test_accepts_ipv6_and_user_jump_alias(self, run) -> None:
         run.return_value.returncode = 0
         device = Device("router", "Core", "2001:db8::1", use_jump_host=True)
-        run_system_ssh([device], "operator@bastion")
+        run_system_ssh([device], "operator@bastion", connect_timeout=0)
         self.assertEqual(run.call_args.args[0], [
             "ssh", "-tt", "operator@bastion", "ssh 2001:db8::1"
         ])
